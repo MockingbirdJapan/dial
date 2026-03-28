@@ -54,7 +54,7 @@ body.focus-mode #d-hdr2{display:none!important;}
 #d-rail{width:32px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;padding-top:8px;}
 body.focus-mode #d-rail{display:none!important;}
 #ch-p{width:210px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--bd);display:flex;flex-direction:column;position:relative;transition:width .2s;}
-#ch-p.co{width:0;overflow:hidden;}
+#ch-p.co{width:0;min-width:0;overflow:hidden;border-right:none;}
 body.focus-mode #ch-p{display:none!important;}
 #ch-hdr{padding:7px 11px 6px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
 #ch-add{margin:6px 6px 3px;border:1px solid rgba(80,250,123,.3);border-radius:5px;padding:6px 5px;text-align:center;font-family:'Cormorant Garamond',serif;font-size:9px;letter-spacing:1px;color:var(--gn);cursor:pointer;transition:border-color .15s,background .15s;flex-shrink:0;background:rgba(80,250,123,.04);}
@@ -150,6 +150,7 @@ body.focus-mode:not(.ctrl-hidden) #focus-ctrl-btn{color:var(--fg);border-color:v
 .ac-pre{font-family:'Cormorant Garamond',serif;font-size:9px;padding:2px 7px;border:1px solid var(--bd);border-radius:3px;cursor:pointer;color:var(--mu);transition:border-color .15s,color .15s;white-space:nowrap;}.ac-pre:hover{border-color:var(--cy);color:var(--cy);}
 .ac-cancel{font-family:'Cormorant Garamond',serif;font-size:11px;color:var(--mu);cursor:pointer;padding:4px 10px;}
 .ampm-tog{display:inline-flex;border:1px solid var(--bd);border-radius:3px;overflow:hidden;margin-left:4px;vertical-align:middle;flex-shrink:0;}
+#ac-box .ampm-tog{display:none;}
 .ampm-opt{font-family:'Cormorant Garamond',serif;font-size:7px;padding:1px 4px;cursor:pointer;color:var(--mu);transition:background .12s,color .12s;line-height:1.6;}.ampm-opt.on{background:var(--bg4);color:var(--fg);}
 #lbl-tog{position:absolute;bottom:12px;left:12px;z-index:10;display:flex;align-items:center;background:var(--bg3);border:1px solid var(--bd);border-radius:12px;overflow:hidden;}
 .lbl-tog-opt{font-family:'Cormorant Garamond',serif;font-size:8px;letter-spacing:1px;padding:4px 10px;color:var(--mu);transition:background .15s,color .15s;user-select:none;}.lbl-tog-opt.on{background:var(--bg4);color:var(--fg);}
@@ -439,7 +440,7 @@ body.focus-mode #mm-focus-btn{color:var(--pk);border-color:rgba(255,121,198,.4);
 <div id="ac-box">
   <h3>New Chunk</h3>
   <div class="ac-row"><span class="ac-lbl">name</span><input id="ac-name" class="ac-inp" type="text" spellcheck="false" placeholder="e.g. &#128247; Shoot"></div>
-  <div class="ac-row"><span class="ac-lbl">start</span><div class="ac-tfield" id="tf-ac-start"><input id="ac-sh" maxlength="2" placeholder="HH"><span class="ac-tfield-sep">:</span><input id="ac-sm" maxlength="2" placeholder="MM"></div><div class="ampm-tog" id="ac-s-ampm" style="margin-left:5px;"><div class="ampm-opt on" onclick="acSetAmpm('s',0)">AM</div><div class="ampm-opt" onclick="acSetAmpm('s',1)">PM</div></div></div>
+  <div class="ac-row"><span class="ac-lbl">start</span><div class="ac-tfield" id="tf-ac-start"><input id="ac-sh" maxlength="2" placeholder="HH" title="0-23"><span class="ac-tfield-sep">:</span><input id="ac-sm" maxlength="2" placeholder="MM"></div><div class="ampm-tog" id="ac-s-ampm" style="margin-left:5px;"><div class="ampm-opt on" onclick="acSetAmpm('s',0)">AM</div><div class="ampm-opt" onclick="acSetAmpm('s',1)">PM</div></div></div>
   <div class="ac-row"><span class="ac-lbl">end</span><div class="ac-tfield" id="tf-ac-end"><input id="ac-eh" maxlength="2" placeholder="HH"><span class="ac-tfield-sep">:</span><input id="ac-em" maxlength="2" placeholder="MM"></div><div class="ampm-tog" id="ac-e-ampm" style="margin-left:5px;"><div class="ampm-opt on" onclick="acSetAmpm('e',0)">AM</div><div class="ampm-opt" onclick="acSetAmpm('e',1)">PM</div></div></div>
   <div class="ac-row"><span class="ac-lbl"></span><div class="ac-preset" id="ac-presets">
     <span class="ac-pre" onclick="applyPreset(30)">+30m</span>
@@ -536,19 +537,12 @@ function wireTimeField(hId,mId,onEnter,onEsc){
   hEl.addEventListener('input',()=>{
     hEl.value=hEl.value.replace(/\D/g,'').slice(0,2);
     const v=parseInt(hEl.value)||0;
-    // Auto-PM: if typed hour > 12 in add-chunk modal, strip to 12h and set PM
-    if(hId==='ac-sh'||hId==='ac-eh'){
-      const which=hId==='ac-sh'?'s':'e';
-      if(hEl.value.length===2){
-        if(v>12){hEl.value=String(v-12).padStart(2,'0');acSetAmpm(which,1);}
-        else if(v===12)acSetAmpm(which,1);
-        else acSetAmpm(which,0);
-        mEl.focus();mEl.select();
-      } else if(hEl.value.length===2&&v>23){hEl.value='23';}
-      if(hId==='ac-sh')updatePresets(); // refresh labels on start hour change
-    } else {
-      if(hEl.value.length===2){if(v>23)hEl.value='23';mEl.focus();mEl.select();}
+    // Standard 0-23 validation for all time fields
+    if(hEl.value.length===2){
+      if(v>23)hEl.value='23';
+      mEl.focus();mEl.select();
     }
+    if(hId==='ac-sh')updatePresets(); // refresh labels on start hour change
   });
   mEl.addEventListener('input',()=>{
     mEl.value=mEl.value.replace(/\D/g,'').slice(0,2);
@@ -928,7 +922,7 @@ function acSetAmpm(which,val){
 function updatePresets(){
   const sh=document.getElementById('ac-sh')?.value,sm=document.getElementById('ac-sm')?.value;
   const sv=parseH(sh,sm);
-  const startReal=sv!==null?(sv<12&&_acAmpm.s?sv+12:sv):null;
+  const startReal=sv;  // sv is already 0-23 from the field directly
   const labels=[{m:30,lbl:'30m'},{m:45,lbl:'45m'},{m:60,lbl:'1h'},{m:90,lbl:'1h30m'}];
   document.querySelectorAll('.ac-pre').forEach((btn,i)=>{
     const dur=labels[i].m;
@@ -944,12 +938,9 @@ function updatePresets(){
 function applyPreset(mins){
   const sh=document.getElementById('ac-sh')?.value,sm=document.getElementById('ac-sm')?.value;
   const sv=parseH(sh,sm);if(sv===null){document.getElementById('tf-ac-start').classList.add('err');return;}
-  const startReal=sv<12&&_acAmpm.s?sv+12:sv;
-  const endReal=startReal+mins/60;
-  // Fill end fields
-  setTimeField('ac-eh','ac-em',endReal%24);
-  // Set AM/PM for end
-  acSetAmpm('e',endReal>=12?1:0);
+  const endReal=sv+mins/60;
+  // Fill end fields (clamp to 23:59)
+  setTimeField('ac-eh','ac-em',Math.min(endReal,23.983));
   // Clear any error
   document.getElementById('tf-ac-end').classList.remove('err');
 }
@@ -977,9 +968,8 @@ function confirmAddChunk(){
   const hasS=sh.trim()||sm.trim(),hasE=eh.trim()||em.trim();
   if(hasS||hasE){
     // parseH returns 0-23; add PM offset if toggle is on and hour < 12
-    const sv2raw=hasS?parseH(sh,sm):null,ev2raw=hasE?parseH(eh,em):null;
-    const sv2=sv2raw!==null?(sv2raw<12&&_acAmpm.s?sv2raw+12:sv2raw):null;
-    const ev2=ev2raw!==null?(ev2raw<12&&_acAmpm.e?ev2raw+12:ev2raw):null;
+    const sv2=hasS?parseH(sh,sm):null;
+    const ev2=hasE?parseH(eh,em):null;
     let err=false;
     if(hasS&&sv2===null){document.getElementById('tf-ac-start').classList.add('err');err=true;}
     else document.getElementById('tf-ac-start').classList.remove('err');
